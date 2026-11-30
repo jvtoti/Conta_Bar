@@ -45,7 +45,7 @@
     box-shadow: 0 4px 14px rgba(0,0,0,.12);
   }
   header .sub { font-size: 13px; opacity: .8; letter-spacing: .3px; }
-  header h1 { margin: 2px 0 0; font-size: 26px; font-weight: 800; }
+  header h1 { margin: 2px 0 0; font-size: clamp(20px, 6vw, 26px); font-weight: 800; }
   header h1 .ano { color: #ff8a98; }
   main { padding: 14px; max-width: 640px; margin: 0 auto; }
   .card {
@@ -89,6 +89,7 @@
     cursor: pointer;
     transition: background .15s;
   }
+  .grade.compacta .cel { font-size: clamp(8px, 2.5vw, 13px); letter-spacing: -.3px; }
   .cel:nth-child(10n) { border-right: none; }
   .cel.ultima-linha { border-bottom: none; }
   .cel:active { background: #fdeef0; }
@@ -114,6 +115,14 @@
   .linha-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .linha-btns .btn { flex: 1; }
 
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid #cfdbe0; background: #fff; color: var(--azul); border-radius: 99px; padding: 7px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .chip.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .previa { margin-top: 12px; background: #eef5f7; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+  .previa.erro { background: #fde7ea; color: var(--vermelho); }
+  .mini { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .mini span { background: #fff; border: 1px solid #cfdbe0; border-radius: 6px; padding: 2px 6px; font-size: 12px; font-weight: 700; color: var(--vermelho); }
+  .btn-meta { float: right; margin-top: 4px; background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
   .dica { font-size: 13px; color: var(--suave); margin-top: 10px; line-height: 1.45; }
 
   nav {
@@ -178,6 +187,7 @@
 <body>
 
 <header>
+  <button class="btn-meta" id="btnMudarMeta">✏️ Mudar meta</button>
   <div class="sub">Como juntar</div>
   <h1 id="tituloMeta">R$ 50.000 <span class="ano" id="tituloAno">em 2027</span></h1>
 </header>
@@ -230,23 +240,34 @@
 
   <!-- ABA AJUSTES -->
   <section class="aba" id="aba-ajustes">
-    <div class="card">
-      <h2 style="margin:0 0 4px;font-size:17px">Montar o desafio</h2>
-      <p class="dica" style="margin-top:0">O padrão é o do vídeo: 100 quadradinhos de R$ 10 até R$ 1.000 (de 10 em 10), que somam R$ 50.500. Você pode mudar abaixo — os quadradinhos já marcados continuam marcados quando o valor existir na nova grade.</p>
-      <div class="dupla">
-        <div><label for="cfgInicio">Primeiro valor</label><input id="cfgInicio" type="number" inputmode="numeric" min="1"></div>
-        <div><label for="cfgPasso">Aumenta de</label><input id="cfgPasso" type="number" inputmode="numeric" min="1"></div>
+    <div class="card" id="cardMeta">
+      <h2 style="margin:0 0 4px;font-size:17px">🎯 Escolha sua meta</h2>
+      <p class="dica" style="margin-top:0">Diga quanto quer juntar e em quantos quadradinhos. O app monta os valores sozinho (do menor pro maior, em números redondos) e a soma dá <b>exatamente</b> a sua meta.</p>
+      <label for="cfgMeta">Quanto você quer juntar? (R$)</label>
+      <input id="cfgMeta" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex.: 50.000">
+      <div class="chips" id="chipsMeta">
+        <button class="chip" data-meta="5000">5 mil</button>
+        <button class="chip" data-meta="10000">10 mil</button>
+        <button class="chip" data-meta="20000">20 mil</button>
+        <button class="chip" data-meta="30000">30 mil</button>
+        <button class="chip" data-meta="50000">50 mil</button>
+        <button class="chip" data-meta="100000">100 mil</button>
       </div>
       <div class="dupla">
-        <div><label for="cfgQtd">Quadradinhos</label><input id="cfgQtd" type="number" inputmode="numeric" min="1" max="400"></div>
-        <div><label for="cfgPrazo">Prazo final</label><input id="cfgPrazo" type="date"></div>
+        <div><label for="cfgQtd">Quadradinhos</label>
+          <select id="cfgQtd">
+            <option value="25">25</option><option value="50">50</option><option value="52">52 (1 por semana)</option>
+            <option value="100">100</option><option value="150">150</option><option value="200">200</option>
+            <option value="365">365 (1 por dia)</option>
+          </select></div>
+        <div><label for="cfgPrazo">Até quando?</label><input id="cfgPrazo" type="date"></div>
       </div>
-      <label for="cfgTitulo">Meta (título)</label>
-      <input id="cfgTitulo" type="number" inputmode="numeric" min="1">
-      <p class="dica" id="cfgPrevia"></p>
+      <div class="previa" id="cfgPrevia"></div>
       <div class="linha-btns">
-        <button class="btn" id="btnSalvarCfg">Salvar</button>
-        <button class="btn sec" id="btnPadrao">Voltar ao do vídeo</button>
+        <button class="btn" id="btnSalvarCfg">Criar meu desafio</button>
+      </div>
+      <div class="linha-btns">
+        <button class="btn sec" id="btnPadrao">Usar o do vídeo (R$ 10 a R$ 1.000)</button>
       </div>
     </div>
 
@@ -292,19 +313,67 @@
 (() => {
   'use strict';
   const CHAVE = 'meta50k:v1';
-  const PADRAO = { inicio: 10, passo: 10, qtd: 100, prazo: '2027-12-31', meta: 50000 };
+  const PRAZO_PADRAO = '2027-12-31';
+  // Desafio do vídeo: 100 quadradinhos de R$ 10 a R$ 1.000 (de 10 em 10).
+  const valoresVideo = () => Array.from({ length: 100 }, (_, i) => 10 * (i + 1));
+  const cfgVideo = () => ({ meta: 50000, qtd: 100, prazo: PRAZO_PADRAO, valores: valoresVideo(), modo: 'video' });
+
+  // Monta n valores crescentes que somam EXATAMENTE a meta.
+  // Busca a grade mais "redonda": valores a, a+d, a+2d... (a e d múltiplos de u),
+  // e o que faltar vai somando +u nos quadradinhos de cima (continua crescente).
+  function gerarValores(meta, n) {
+    if (!(meta >= n * (n + 1) / 2)) return null;
+    const T = n * (n - 1) / 2;
+    const unidades = [1000, 500, 250, 200, 100, 50, 25, 20, 10, 5, 2, 1];
+    let melhor = null;
+    for (const u of unidades) {
+      const base = meta - (meta % u); // parte redonda; o resto vai no último
+      for (let k = 1; u * k * T <= base; k++) {
+        const d = u * k;
+        // n*a + d*T + extra*u = base, com 0 <= extra < n  =>  a = u * floor((base - d*T) / (n*u))
+        const j = Math.floor((base - d * T) / (n * u));
+        if (j < 1) continue;
+        const a = u * j, extra = (base - d * T - n * a) / u;
+        if (extra < 0 || extra >= n) continue;
+        const nota = [extra === 0 ? 0 : 1, Math.abs(a - d) / d];
+        if (!melhor || nota[0] < melhor.nota[0] || (nota[0] === melhor.nota[0] && nota[1] < melhor.nota[1]))
+          melhor = { u, a, d, extra, nota };
+      }
+      if (melhor) break; // a maior unidade possível já ganhou
+    }
+    if (!melhor) return null;
+    const { a, d, extra, u } = melhor;
+    const v = Array.from({ length: n }, (_, i) => a + d * i + (i >= n - extra ? u : 0));
+    v[n - 1] += meta % u;
+    return v;
+  }
+
+  // Converte dados da versão antiga (marcados pelo valor) para a nova (marcados pela posição).
+  function normalizar(s) {
+    if (!s || !s.cfg || !s.marcados || !Array.isArray(s.extras)) return null;
+    if (!Array.isArray(s.cfg.valores)) {
+      const c = s.cfg, ini = Number(c.inicio) || 10, pas = Number(c.passo) || 10, q = Number(c.qtd) || 100;
+      const vals = Array.from({ length: q }, (_, i) => ini + i * pas);
+      const marc = {};
+      vals.forEach((v, i) => { if (s.marcados[v]) marc[i] = s.marcados[v]; });
+      s.cfg = { meta: Number(c.meta) || 50000, qtd: q, prazo: c.prazo || PRAZO_PADRAO, valores: vals, modo: 'video' };
+      s.marcados = marc;
+    }
+    s.cfg.qtd = s.cfg.valores.length;
+    return s;
+  }
 
   const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const $ = (id) => document.getElementById(id);
   const hojeISO = () => new Date().toISOString();
 
   function novoEstado() {
-    return { cfg: { ...PADRAO }, marcados: {}, extras: [], criadoEm: hojeISO() };
+    return { cfg: cfgVideo(), marcados: {}, extras: [], criadoEm: hojeISO() };
   }
   function carregar() {
     try {
-      const s = JSON.parse(localStorage.getItem(CHAVE));
-      if (s && s.cfg && s.marcados && Array.isArray(s.extras)) return s;
+      const s = normalizar(JSON.parse(localStorage.getItem(CHAVE)));
+      if (s) return s;
     } catch (e) {}
     return novoEstado();
   }
@@ -336,11 +405,10 @@
       if (!id) return;
       const ref = db.doc('data/users/' + id + '/meta50k');
       const snap = await ref.get();
-      const nuvem = snap.exists ? snap.data() : null;
+      const nuvem = snap.exists ? normalizar(JSON.parse(JSON.stringify(snap.data()))) : null;
       docNuvem = ref;
-      if (nuvem && nuvem.cfg && nuvem.marcados && Array.isArray(nuvem.extras) &&
-          (nuvem.atualizadoEm || '') > (estado.atualizadoEm || '')) {
-        estado = JSON.parse(JSON.stringify(nuvem));
+      if (nuvem && (nuvem.atualizadoEm || '') > (estado.atualizadoEm || '')) {
+        estado = nuvem;
         try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
         preencherCfg(); atualizar();
         comemorou = somaGrade() - (somaMarcados() + somaExtras()) <= 0;
@@ -350,9 +418,10 @@
     } catch (e) { docNuvem = null; }
   }
 
-  const valores = () => Array.from({ length: estado.cfg.qtd }, (_, i) => estado.cfg.inicio + i * estado.cfg.passo);
+  const valores = () => estado.cfg.valores;
   const somaGrade = () => valores().reduce((a, b) => a + b, 0);
-  const somaMarcados = () => valores().filter(v => estado.marcados[v]).reduce((a, b) => a + b, 0);
+  const somaMarcados = () => valores().reduce((a, v, i) => a + (estado.marcados[i] ? v : 0), 0);
+  const curto = (v) => v >= 10000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'k' : v.toLocaleString('pt-BR');
   const somaExtras = () => estado.extras.reduce((a, e) => a + (e.tipo === 'menos' ? -e.valor : e.valor), 0);
 
   // ---------- Toast ----------
@@ -368,21 +437,22 @@
     const g = $('grade'); g.innerHTML = '';
     const vs = valores();
     const ultimaLinhaIni = Math.floor((vs.length - 1) / 10) * 10;
+    g.classList.toggle('compacta', vs.some(v => curto(v).replace(/\D/g, '').length >= 4));
     vs.forEach((v, i) => {
       const c = document.createElement('div');
-      c.className = 'cel' + (estado.marcados[v] ? ' feito' : '') + (i >= ultimaLinhaIni ? ' ultima-linha' : '');
-      c.textContent = v.toLocaleString('pt-BR');
-      c.dataset.v = v;
+      c.className = 'cel' + (estado.marcados[i] ? ' feito' : '') + (i >= ultimaLinhaIni ? ' ultima-linha' : '');
+      c.textContent = curto(v);
+      c.dataset.i = i;
       c.setAttribute('role', 'button');
-      c.setAttribute('aria-label', 'R$ ' + v + (estado.marcados[v] ? ', já guardado' : ''));
+      c.setAttribute('aria-label', brl(v) + (estado.marcados[i] ? ', já guardado' : ''));
       g.appendChild(c);
     });
   }
 
   $('grade').addEventListener('click', (ev) => {
     const c = ev.target.closest('.cel'); if (!c) return;
-    const v = Number(c.dataset.v);
-    if (estado.marcados[v]) {
+    const i = Number(c.dataset.i), v = valores()[i];
+    if (estado.marcados[i]) {
       abrirModal(`
         <h3>Desmarcar ${brl(v)}?</h3>
         <p class="dica">Use isso se marcou por engano ou se precisou usar esse dinheiro.</p>
@@ -391,10 +461,10 @@
           <button class="btn perigo" id="confDesmarcar">Desmarcar</button>
         </div>`);
       $('confDesmarcar').onclick = () => {
-        delete estado.marcados[v]; salvar(); fecharModal(); atualizar(); toast('Desmarcado');
+        delete estado.marcados[i]; salvar(); fecharModal(); atualizar(); toast('Desmarcado');
       };
     } else {
-      estado.marcados[v] = hojeISO(); salvar();
+      estado.marcados[i] = hojeISO(); salvar();
       c.classList.add('feito');
       vibrar(25);
       atualizar(false);
@@ -404,9 +474,9 @@
   });
 
   $('btnSortear').addEventListener('click', () => {
-    const livres = valores().filter(v => !estado.marcados[v]);
+    const livres = valores().map((_, i) => i).filter(i => !estado.marcados[i]);
     if (!livres.length) { toast('Todos já foram marcados! 🎉'); return; }
-    const v = livres[Math.floor(Math.random() * livres.length)];
+    const i = livres[Math.floor(Math.random() * livres.length)], v = valores()[i];
     vibrar([20, 40, 20]);
     abrirModal(`
       <h3>🎲 O sorteado foi:</h3>
@@ -418,10 +488,10 @@
       </div>`);
     $('sortOutro').onclick = () => { fecharModal(); $('btnSortear').click(); };
     $('sortMarcar').onclick = () => {
-      estado.marcados[v] = hojeISO(); salvar(); fecharModal(); atualizar();
+      estado.marcados[i] = hojeISO(); salvar(); fecharModal(); atualizar();
       toast(`+ ${brl(v)} guardado! 💰`); vibrar(25); checarFim();
     };
-    const cel = document.querySelector(`.cel[data-v="${v}"]`);
+    const cel = document.querySelector(`.cel[data-i="${i}"]`);
     if (cel) { cel.classList.remove('destaque'); void cel.offsetWidth; cel.classList.add('destaque'); setTimeout(() => cel.classList.remove('destaque'), 3100); }
   });
 
@@ -433,7 +503,7 @@
     const guardado = somaMarcados() + somaExtras();
     const alvo = Math.max(total, 0);
     const falta = Math.max(alvo - guardado, 0);
-    const marc = valores().filter(v => estado.marcados[v]).length;
+    const marc = valores().filter((_, i) => estado.marcados[i]).length;
     const pct = alvo ? Math.min(100, (guardado / alvo) * 100) : 0;
 
     $('tituloMeta').firstChild.nodeValue = brl(cfg.meta) + ' ';
@@ -470,7 +540,8 @@
   // ---------- Histórico / extras ----------
   function montarHistorico() {
     const itens = [
-      ...Object.entries(estado.marcados).map(([v, d]) => ({ valor: Number(v), tipo: 'mais', data: d, desc: 'Quadradinho de ' + brl(Number(v)), quad: true })),
+      ...Object.entries(estado.marcados).filter(([i]) => valores()[i] != null)
+        .map(([i, d]) => ({ valor: valores()[i], tipo: 'mais', data: d, desc: 'Quadradinho de ' + brl(valores()[i]), quad: true })),
       ...estado.extras.map((e, i) => ({ ...e, idx: i }))
     ].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
     const h = $('historico');
@@ -510,42 +581,84 @@
     vibrar(25); checarFim();
   });
 
-  // ---------- Ajustes ----------
+  // ---------- Ajustes / escolher meta ----------
+  const lerNumero = (t) => {
+    t = String(t).trim().replace(/[R$\s]/g, '');
+    if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+    else t = t.replace(/[.,]/g, '');
+    return Number(t);
+  };
   function preencherCfg() {
     const c = estado.cfg;
-    $('cfgInicio').value = c.inicio; $('cfgPasso').value = c.passo; $('cfgQtd').value = c.qtd;
-    $('cfgPrazo').value = c.prazo; $('cfgTitulo').value = c.meta; previaCfg();
+    $('cfgMeta').value = c.meta.toLocaleString('pt-BR');
+    const sel = $('cfgQtd');
+    if (![...sel.options].some(o => Number(o.value) === c.qtd)) sel.add(new Option(String(c.qtd), String(c.qtd)));
+    sel.value = String(c.qtd);
+    $('cfgPrazo').value = c.prazo; previaCfg();
   }
   function lerCfg() {
-    return {
-      inicio: Math.max(1, Math.round(Number($('cfgInicio').value) || 0)),
-      passo: Math.max(0, Math.round(Number($('cfgPasso').value) || 0)),
-      qtd: Math.min(400, Math.max(1, Math.round(Number($('cfgQtd').value) || 0))),
-      prazo: $('cfgPrazo').value || PADRAO.prazo,
-      meta: Math.max(1, Math.round(Number($('cfgTitulo').value) || 0)),
-    };
+    const meta = Math.round(lerNumero($('cfgMeta').value));
+    const qtd = Number($('cfgQtd').value);
+    return { meta, qtd, prazo: $('cfgPrazo').value || PRAZO_PADRAO, valores: meta > 0 ? gerarValores(meta, qtd) : null, modo: 'meta' };
   }
   function previaCfg() {
-    const c = lerCfg();
-    const ultimo = c.inicio + (c.qtd - 1) * c.passo;
-    const soma = c.qtd * (c.inicio + ultimo) / 2;
-    $('cfgPrevia').innerHTML = `Grade: ${c.qtd} quadradinhos de ${brl(c.inicio)} até ${brl(ultimo)} → soma <b>${brl(soma)}</b>.` +
-      (soma < c.meta ? ` <span style="color:var(--vermelho)">Atenção: a soma fica abaixo da meta de ${brl(c.meta)}.</span>` : '');
+    const c = lerCfg(), p = $('cfgPrevia');
+    document.querySelectorAll('#chipsMeta .chip').forEach(ch => ch.classList.toggle('on', Number(ch.dataset.meta) === c.meta));
+    if (!(c.meta > 0)) { p.className = 'previa'; p.textContent = 'Digite quanto você quer juntar.'; return; }
+    if (!c.valores) {
+      p.className = 'previa erro';
+      p.textContent = `Com ${c.qtd} quadradinhos, a meta precisa ser de pelo menos ${brl(c.qtd * (c.qtd + 1) / 2)}. Escolha menos quadradinhos ou uma meta maior.`;
+      return;
+    }
+    const v = c.valores, n = v.length;
+    const amostra = n <= 12 ? v : [...v.slice(0, 6), null, ...v.slice(-4)];
+    p.className = 'previa';
+    p.innerHTML = `<b>${n} quadradinhos</b> de <b>${brl(v[0])}</b> até <b>${brl(v[n - 1])}</b>.<br>` +
+      `Soma: <b style="color:var(--verde)">${brl(v.reduce((a, b) => a + b, 0))}</b> ✅` +
+      (v[1] - v[0] < 5 && n > 25 ? `<br><span style="color:var(--suave)">Dica: com menos quadradinhos os valores ficam mais redondos.</span>` : '') +
+      `<div class="mini">${amostra.map(x => x == null ? '<span style="color:var(--suave)">…</span>' : `<span>${curto(x)}</span>`).join('')}</div>`;
   }
-  ['cfgInicio', 'cfgPasso', 'cfgQtd', 'cfgTitulo'].forEach(id => $(id).addEventListener('input', previaCfg));
+  ['cfgMeta', 'cfgQtd', 'cfgPrazo'].forEach(id => $(id).addEventListener('input', previaCfg));
+  $('cfgQtd').addEventListener('change', previaCfg);
+  $('chipsMeta').addEventListener('click', (ev) => {
+    const ch = ev.target.closest('.chip'); if (!ch) return;
+    $('cfgMeta').value = Number(ch.dataset.meta).toLocaleString('pt-BR'); previaCfg();
+  });
+  $('btnMudarMeta').addEventListener('click', () => {
+    irPara('ajustes');
+    setTimeout(() => { $('cardMeta').scrollIntoView({ behavior: 'smooth' }); $('cfgMeta').focus(); }, 50);
+  });
+
+  // Troca a grade. O que já foi guardado nos quadradinhos vira um lançamento no histórico,
+  // para o total guardado não se perder.
+  function aplicarCfg(nova, msg) {
+    const mesmaGrade = JSON.stringify(nova.valores) === JSON.stringify(estado.cfg.valores);
+    const jaGuardado = somaMarcados();
+    const efetivar = () => {
+      if (!mesmaGrade && jaGuardado > 0) {
+        estado.extras.push({ valor: jaGuardado, tipo: 'mais', desc: 'Guardado no desafio anterior', data: hojeISO() });
+        estado.marcados = {};
+      } else if (!mesmaGrade) estado.marcados = {};
+      estado.cfg = nova; salvar(); preencherCfg(); atualizar(); fecharModal();
+      comemorou = somaGrade() - (somaMarcados() + somaExtras()) <= 0;
+      toast(msg); irPara('desafio');
+    };
+    if (!mesmaGrade && jaGuardado > 0) {
+      abrirModal(`<h3>Montar a nova grade?</h3>
+        <p class="dica">Você já guardou <b>${brl(jaGuardado)}</b> nos quadradinhos. Esse valor <b>não se perde</b>: ele vai para o Histórico como "Guardado no desafio anterior" e continua contando no total. Os quadradinhos novos começam todos livres.</p>
+        <div class="linha-btns"><button class="btn sec" data-fechar>Cancelar</button><button class="btn" id="confNovaGrade">Montar</button></div>`);
+      $('confNovaGrade').onclick = efetivar;
+    } else efetivar();
+  }
   $('btnSalvarCfg').addEventListener('click', () => {
     const c = lerCfg();
-    if (c.passo === 0 && c.qtd > 1) { toast('Com "aumenta de" 0, todos os valores ficam iguais'); }
-    estado.cfg = c;
-    const vs = new Set(valores());
-    for (const k of Object.keys(estado.marcados)) if (!vs.has(Number(k))) delete estado.marcados[k];
-    salvar(); atualizar(); toast('Desafio atualizado ✅');
+    if (!(c.meta > 0)) { toast('Digite quanto você quer juntar'); $('cfgMeta').focus(); return; }
+    if (!c.valores) { toast('Essa meta é pequena demais para tantos quadradinhos'); return; }
+    aplicarCfg(c, `Desafio de ${brl(c.meta)} criado ✅`);
   });
   $('btnPadrao').addEventListener('click', () => {
-    estado.cfg = { ...PADRAO }; preencherCfg();
-    const vs = new Set(valores());
-    for (const k of Object.keys(estado.marcados)) if (!vs.has(Number(k))) delete estado.marcados[k];
-    salvar(); atualizar(); toast('Voltou para o desafio do vídeo');
+    const c = cfgVideo(); c.prazo = $('cfgPrazo').value || PRAZO_PADRAO;
+    aplicarCfg(c, 'Voltou para o desafio do vídeo');
   });
 
   $('btnExportar').addEventListener('click', async () => {
@@ -567,8 +680,8 @@
   $('arqImport').addEventListener('change', async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
     try {
-      const s = JSON.parse(await f.text());
-      if (!s.cfg || !s.marcados || !Array.isArray(s.extras)) throw new Error();
+      const s = normalizar(JSON.parse(await f.text()));
+      if (!s) throw new Error();
       estado = s; salvar(); preencherCfg(); atualizar(); toast('Backup restaurado ✅');
     } catch (e) { toast('Arquivo de backup inválido'); }
     ev.target.value = '';
@@ -592,11 +705,12 @@
   });
 
   // ---------- Abas ----------
-  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativo', x === b));
-    document.querySelectorAll('.aba').forEach(a => a.classList.toggle('ativa', a.id === 'aba-' + b.dataset.aba));
+  function irPara(aba) {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativo', x.dataset.aba === aba));
+    document.querySelectorAll('.aba').forEach(a => a.classList.toggle('ativa', a.id === 'aba-' + aba));
     window.scrollTo({ top: 0 });
-  }));
+  }
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => irPara(b.dataset.aba)));
 
   // ---------- Confete ao completar ----------
   let comemorou = false;

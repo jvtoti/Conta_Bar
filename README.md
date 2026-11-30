@@ -10,7 +10,7 @@ Os 100 quadradinhos somam **R$ 50.500**.
 - 🎲 **Sortear**: escolhe um quadradinho ainda livre para você guardar.
 - Resumo: quanto já guardou, quanto falta, % concluído e **quanto guardar por mês/semana** para chegar no prazo.
 - **Depósitos extras** e **retiradas** fora da grade, com histórico.
-- Ajustes: mudar o valor inicial, o incremento, a quantidade de quadradinhos e o prazo.
+- **Escolha sua meta**: digite quanto quer juntar e em quantos quadradinhos; o app monta os valores (crescentes, redondos) somando exatamente a meta.
 - Backup (exportar/importar arquivo .json).
 - Funciona **offline** e pode ser instalado na tela inicial (Android e iPhone).
 - Os dados ficam salvos só no próprio celular (localStorage), nada vai para servidor.
