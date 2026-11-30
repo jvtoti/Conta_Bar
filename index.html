@@ -252,12 +252,12 @@
 
     <div class="card">
       <h2 style="margin:0 0 4px;font-size:17px">Backup</h2>
-      <p class="dica" style="margin-top:0">Seus dados ficam só neste celular. Faça backup de vez em quando (ou antes de trocar de aparelho).</p>
+      <p class="dica" style="margin-top:0">Seus dados ficam salvos neste celular (e na sua conta do Claude, se você abriu pelo link do Claude). Mesmo assim, faça um backup de vez em quando.</p>
       <div class="linha-btns">
         <button class="btn sec" id="btnExportar">⬇️ Exportar</button>
         <button class="btn sec" id="btnImportar">⬆️ Importar</button>
       </div>
-      <input type="file" id="arqImport" accept="application/json,.json" hidden>
+      <input type="file" id="arqImport" accept="application/json,.json,.txt,text/plain" hidden>
     </div>
 
     <div class="card">
@@ -310,8 +310,44 @@
   }
   let estado = carregar();
   function salvar() {
-    try { localStorage.setItem(CHAVE, JSON.stringify(estado)); }
-    catch (e) { toast('Não consegui salvar no aparelho 😕'); }
+    estado.atualizadoEm = hojeISO();
+    try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
+    enviarNuvem();
+  }
+
+  // ---------- Nuvem (quando aberto pelo link do Claude) ----------
+  // Guarda os dados na sua conta, além do aparelho. Fora do Claude, usa só o aparelho.
+  let docNuvem = null, gravando = false, pendente = false;
+  async function enviarNuvem() {
+    if (!docNuvem) return;
+    if (gravando) { pendente = true; return; }
+    gravando = true;
+    try { await docNuvem.set(JSON.parse(JSON.stringify(estado))); }
+    catch (e) { if (e && e.code === 'unavailable') { pendente = true; } }
+    gravando = false;
+    if (pendente) { pendente = false; setTimeout(enviarNuvem, 800); }
+  }
+  async function conectarNuvem() {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    try {
+      const [db, usuario] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!db || !usuario) return;
+      const id = await usuario.id();
+      if (!id) return;
+      const ref = db.doc('data/users/' + id + '/meta50k');
+      const snap = await ref.get();
+      const nuvem = snap.exists ? snap.data() : null;
+      docNuvem = ref;
+      if (nuvem && nuvem.cfg && nuvem.marcados && Array.isArray(nuvem.extras) &&
+          (nuvem.atualizadoEm || '') > (estado.atualizadoEm || '')) {
+        estado = JSON.parse(JSON.stringify(nuvem));
+        try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
+        preencherCfg(); atualizar();
+        comemorou = somaGrade() - (somaMarcados() + somaExtras()) <= 0;
+      } else if (estado.atualizadoEm) {
+        enviarNuvem();
+      }
+    } catch (e) { docNuvem = null; }
   }
 
   const valores = () => Array.from({ length: estado.cfg.qtd }, (_, i) => estado.cfg.inicio + i * estado.cfg.passo);
@@ -519,6 +555,9 @@
     if (navigator.canShare && navigator.canShare({ files: [arq] })) {
       try { await navigator.share({ files: [arq], title: 'Backup Meta 50k' }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
+    if (window.top !== window) {
+      try { await navigator.clipboard.writeText(json); toast('Backup copiado! Cole num bloco de notas ou WhatsApp para guardar.'); return; } catch (e) {}
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(arq); a.download = nome; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -596,6 +635,7 @@
   preencherCfg();
   atualizar();
   comemorou = somaGrade() - (somaMarcados() + somaExtras()) <= 0;
+  conectarNuvem();
 })();
 </script>
 </body>
