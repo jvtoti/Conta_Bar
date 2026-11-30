@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meta 50k">
+<title>Meta 50k – Desafio dos Quadradinhos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  :root {
+    --azul: #1f4e5f;
+    --azul-claro: #2f6f86;
+    --vermelho: #d7263d;
+    --papel: #fffdf8;
+    --fundo: #f3efe6;
+    --linha: #d9e3e8;
+    --texto: #1d2b33;
+    --suave: #6b7c86;
+    --verde: #2a9d6f;
+    --lilas: #c9b8f0;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--fundo);
+    color: var(--texto);
+    min-height: 100vh;
+    padding-bottom: calc(76px + var(--safe-bottom));
+    overscroll-behavior-y: contain;
+  }
+  header {
+    background: var(--azul);
+    color: #fff;
+    padding: calc(14px + var(--safe-top)) 18px 18px;
+    border-radius: 0 0 22px 22px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  }
+  header .sub { font-size: 13px; opacity: .8; letter-spacing: .3px; }
+  header h1 { margin: 2px 0 0; font-size: 26px; font-weight: 800; }
+  header h1 .ano { color: #ff8a98; }
+  main { padding: 14px; max-width: 640px; margin: 0 auto; }
+  .card {
+    background: var(--papel);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06);
+  }
+  .resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .resumo .item .rot { font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: .5px; }
+  .resumo .item .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .val.verde { color: var(--verde); }
+  .val.vermelho { color: var(--vermelho); }
+  .barra { height: 14px; background: #e7ecef; border-radius: 99px; overflow: hidden; margin: 14px 0 6px; }
+  .barra > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--azul-claro), var(--verde)); border-radius: 99px; transition: width .5s ease; }
+  .pct { display: flex; justify-content: space-between; font-size: 13px; color: var(--suave); }
+  .ritmo { margin-top: 12px; font-size: 14px; line-height: 1.45; background: #eef5f7; border-radius: 12px; padding: 10px 12px; }
+  .ritmo b { color: var(--azul); }
+
+  .titulo-grade { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+  .titulo-grade h2 { margin: 0; font-size: 17px; }
+  .grade {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    border: 2px solid var(--azul);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .cel {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-right: 1px solid var(--azul);
+    border-bottom: 1px solid var(--azul);
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(9px, 2.9vw, 15px);
+    font-weight: 700;
+    color: var(--vermelho);
+    user-select: none;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .cel:nth-child(10n) { border-right: none; }
+  .cel.ultima-linha { border-bottom: none; }
+  .cel:active { background: #fdeef0; }
+  .cel.feito { background: #eef3f5; color: #9aa9b1; }
+  .cel.feito::before, .cel.feito::after {
+    content: ""; position: absolute; left: 12%; right: 12%; top: 50%;
+    height: 2px; background: var(--azul); border-radius: 2px;
+  }
+  .cel.feito::before { transform: rotate(45deg); }
+  .cel.feito::after { transform: rotate(-45deg); }
+  .cel.destaque { animation: pulsar 1s ease-in-out 3; background: #fff3c4; }
+  @keyframes pulsar { 50% { transform: scale(1.15); box-shadow: 0 0 0 3px #f5b700 inset; } }
+
+  .btn {
+    appearance: none; border: none; border-radius: 12px;
+    padding: 12px 14px; font-size: 15px; font-weight: 700;
+    background: var(--azul); color: #fff; cursor: pointer;
+  }
+  .btn.sec { background: #e5edf0; color: var(--azul); }
+  .btn.perigo { background: #fde7ea; color: var(--vermelho); }
+  .btn.peq { padding: 8px 10px; font-size: 13px; }
+  .btn:active { transform: scale(.97); }
+  .linha-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .linha-btns .btn { flex: 1; }
+
+  .dica { font-size: 13px; color: var(--suave); margin-top: 10px; line-height: 1.45; }
+
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: #fff;
+    display: flex;
+    border-top: 1px solid #e3e3e3;
+    padding-bottom: var(--safe-bottom);
+    z-index: 10;
+  }
+  nav button {
+    flex: 1; border: none; background: none; padding: 10px 0 12px;
+    font-size: 12px; color: var(--suave); font-weight: 600; cursor: pointer;
+  }
+  nav button .ic { display: block; font-size: 22px; margin-bottom: 2px; }
+  nav button.ativo { color: var(--azul); }
+
+  .aba { display: none; }
+  .aba.ativa { display: block; }
+
+  .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #eee; gap: 10px; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item .v { font-weight: 800; font-size: 16px; }
+  .hist-item .v.mais { color: var(--verde); }
+  .hist-item .v.menos { color: var(--vermelho); }
+  .hist-item .d { font-size: 12px; color: var(--suave); }
+  .vazio { text-align: center; color: var(--suave); padding: 24px 0; font-size: 14px; }
+
+  label { display: block; font-size: 13px; color: var(--suave); margin: 12px 0 4px; font-weight: 600; }
+  input, select {
+    width: 100%; padding: 12px; font-size: 16px; border-radius: 12px;
+    border: 1px solid #d5dde1; background: #fff; color: var(--texto);
+  }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(90px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: var(--texto); color: #fff; padding: 11px 16px; border-radius: 12px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 30;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal-fundo {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 20;
+  }
+  .modal-fundo.on { display: flex; }
+  .modal {
+    background: var(--papel); width: 100%; max-width: 520px;
+    border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + var(--safe-bottom));
+    animation: subir .2s ease;
+  }
+  @keyframes subir { from { transform: translateY(40px); opacity: 0; } }
+  .modal h3 { margin: 0 0 6px; font-size: 19px; }
+  .modal .grande { font-size: 34px; font-weight: 900; color: var(--vermelho); margin: 6px 0; }
+
+  #confete { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="sub">Como juntar</div>
+  <h1 id="tituloMeta">R$ 50.000 <span class="ano" id="tituloAno">em 2027</span></h1>
+</header>
+
+<main>
+  <!-- ABA DESAFIO -->
+  <section class="aba ativa" id="aba-desafio">
+    <div class="card">
+      <div class="resumo">
+        <div class="item"><div class="rot">Guardado</div><div class="val verde" id="rGuardado">R$ 0</div></div>
+        <div class="item"><div class="rot">Falta</div><div class="val vermelho" id="rFalta">R$ 0</div></div>
+        <div class="item"><div class="rot">Quadradinhos</div><div class="val" id="rQuad">0/100</div></div>
+        <div class="item"><div class="rot">Meta total</div><div class="val" id="rMeta">R$ 0</div></div>
+      </div>
+      <div class="barra"><div id="barra"></div></div>
+      <div class="pct"><span id="pctTxt">0%</span><span id="prazoTxt"></span></div>
+      <div class="ritmo" id="ritmo"></div>
+    </div>
+
+    <div class="card">
+      <div class="titulo-grade">
+        <h2>Marque o que já guardou</h2>
+        <button class="btn peq" id="btnSortear">🎲 Sortear</button>
+      </div>
+      <div class="grade" id="grade"></div>
+      <p class="dica">Toque num quadradinho quando guardar aquele valor (ele fica com um <b>X</b>, igual no caderno). Toque de novo para desmarcar. Sem ideia de qual escolher? Use <b>🎲 Sortear</b>.</p>
+    </div>
+  </section>
+
+  <!-- ABA HISTÓRICO -->
+  <section class="aba" id="aba-historico">
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:17px">Depósitos extras</h2>
+      <p class="dica" style="margin-top:0">Guardou um valor fora dos quadradinhos (13º, freela, rendimento) ou precisou tirar dinheiro? Lance aqui — entra no total.</p>
+      <div class="dupla">
+        <div><label for="exValor">Valor (R$)</label><input id="exValor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+        <div><label for="exTipo">Tipo</label>
+          <select id="exTipo"><option value="mais">Guardei (+)</option><option value="menos">Retirei (−)</option></select></div>
+      </div>
+      <label for="exDesc">Descrição (opcional)</label>
+      <input id="exDesc" type="text" maxlength="60" placeholder="Ex.: rendimento da poupança">
+      <div class="linha-btns"><button class="btn" id="btnExtra">Lançar</button></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 6px;font-size:17px">Histórico</h2>
+      <div id="historico"></div>
+    </div>
+  </section>
+
+  <!-- ABA AJUSTES -->
+  <section class="aba" id="aba-ajustes">
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:17px">Montar o desafio</h2>
+      <p class="dica" style="margin-top:0">O padrão é o do vídeo: 100 quadradinhos de R$ 10 até R$ 1.000 (de 10 em 10), que somam R$ 50.500. Você pode mudar abaixo — os quadradinhos já marcados continuam marcados quando o valor existir na nova grade.</p>
+      <div class="dupla">
+        <div><label for="cfgInicio">Primeiro valor</label><input id="cfgInicio" type="number" inputmode="numeric" min="1"></div>
+        <div><label for="cfgPasso">Aumenta de</label><input id="cfgPasso" type="number" inputmode="numeric" min="1"></div>
+      </div>
+      <div class="dupla">
+        <div><label for="cfgQtd">Quadradinhos</label><input id="cfgQtd" type="number" inputmode="numeric" min="1" max="400"></div>
+        <div><label for="cfgPrazo">Prazo final</label><input id="cfgPrazo" type="date"></div>
+      </div>
+      <label for="cfgTitulo">Meta (título)</label>
+      <input id="cfgTitulo" type="number" inputmode="numeric" min="1">
+      <p class="dica" id="cfgPrevia"></p>
+      <div class="linha-btns">
+        <button class="btn" id="btnSalvarCfg">Salvar</button>
+        <button class="btn sec" id="btnPadrao">Voltar ao do vídeo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:17px">Backup</h2>
+      <p class="dica" style="margin-top:0">Seus dados ficam só neste celular. Faça backup de vez em quando (ou antes de trocar de aparelho).</p>
+      <div class="linha-btns">
+        <button class="btn sec" id="btnExportar">⬇️ Exportar</button>
+        <button class="btn sec" id="btnImportar">⬆️ Importar</button>
+      </div>
+      <input type="file" id="arqImport" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:17px">Instalar no celular</h2>
+      <p class="dica" style="margin-top:0" id="dicaInstalar">
+        <b>Android (Chrome):</b> menu ⋮ → <i>Instalar app</i> / <i>Adicionar à tela inicial</i>.<br>
+        <b>iPhone (Safari):</b> botão Compartilhar ⬆️ → <i>Adicionar à Tela de Início</i>.<br>
+        Depois disso ele abre como app e funciona até sem internet.
+      </p>
+      <div class="linha-btns"><button class="btn" id="btnInstalar" hidden>📲 Instalar agora</button></div>
+    </div>
+
+    <div class="card">
+      <div class="linha-btns" style="margin-top:0"><button class="btn perigo" id="btnZerar">Zerar tudo</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="ativo" data-aba="desafio"><span class="ic">🗓️</span>Desafio</button>
+  <button data-aba="historico"><span class="ic">📒</span>Histórico</button>
+  <button data-aba="ajustes"><span class="ic">⚙️</span>Ajustes</button>
+</nav>
+
+<div class="modal-fundo" id="modalFundo">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+<canvas id="confete"></canvas>
+
+<script>
+(() => {
+  'use strict';
+  const CHAVE = 'meta50k:v1';
+  const PADRAO = { inicio: 10, passo: 10, qtd: 100, prazo: '2027-12-31', meta: 50000 };
+
+  const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const $ = (id) => document.getElementById(id);
+  const hojeISO = () => new Date().toISOString();
+
+  function novoEstado() {
+    return { cfg: { ...PADRAO }, marcados: {}, extras: [], criadoEm: hojeISO() };
+  }
+  function carregar() {
+    try {
+      const s = JSON.parse(localStorage.getItem(CHAVE));
+      if (s && s.cfg && s.marcados && Array.isArray(s.extras)) return s;
+    } catch (e) {}
+    return novoEstado();
+  }
+  let estado = carregar();
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(estado)); }
+    catch (e) { toast('Não consegui salvar no aparelho 😕'); }
+  }
+
+  const valores = () => Array.from({ length: estado.cfg.qtd }, (_, i) => estado.cfg.inicio + i * estado.cfg.passo);
+  const somaGrade = () => valores().reduce((a, b) => a + b, 0);
+  const somaMarcados = () => valores().filter(v => estado.marcados[v]).reduce((a, b) => a + b, 0);
+  const somaExtras = () => estado.extras.reduce((a, e) => a + (e.tipo === 'menos' ? -e.valor : e.valor), 0);
+
+  // ---------- Toast ----------
+  let tTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('on'), 2200);
+  }
+  function vibrar(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+  // ---------- Grade ----------
+  function montarGrade() {
+    const g = $('grade'); g.innerHTML = '';
+    const vs = valores();
+    const ultimaLinhaIni = Math.floor((vs.length - 1) / 10) * 10;
+    vs.forEach((v, i) => {
+      const c = document.createElement('div');
+      c.className = 'cel' + (estado.marcados[v] ? ' feito' : '') + (i >= ultimaLinhaIni ? ' ultima-linha' : '');
+      c.textContent = v.toLocaleString('pt-BR');
+      c.dataset.v = v;
+      c.setAttribute('role', 'button');
+      c.setAttribute('aria-label', 'R$ ' + v + (estado.marcados[v] ? ', já guardado' : ''));
+      g.appendChild(c);
+    });
+  }
+
+  $('grade').addEventListener('click', (ev) => {
+    const c = ev.target.closest('.cel'); if (!c) return;
+    const v = Number(c.dataset.v);
+    if (estado.marcados[v]) {
+      abrirModal(`
+        <h3>Desmarcar ${brl(v)}?</h3>
+        <p class="dica">Use isso se marcou por engano ou se precisou usar esse dinheiro.</p>
+        <div class="linha-btns">
+          <button class="btn sec" data-fechar>Cancelar</button>
+          <button class="btn perigo" id="confDesmarcar">Desmarcar</button>
+        </div>`);
+      $('confDesmarcar').onclick = () => {
+        delete estado.marcados[v]; salvar(); fecharModal(); atualizar(); toast('Desmarcado');
+      };
+    } else {
+      estado.marcados[v] = hojeISO(); salvar();
+      c.classList.add('feito');
+      vibrar(25);
+      atualizar(false);
+      toast(`+ ${brl(v)} guardado! 💰`);
+      checarFim();
+    }
+  });
+
+  $('btnSortear').addEventListener('click', () => {
+    const livres = valores().filter(v => !estado.marcados[v]);
+    if (!livres.length) { toast('Todos já foram marcados! 🎉'); return; }
+    const v = livres[Math.floor(Math.random() * livres.length)];
+    vibrar([20, 40, 20]);
+    abrirModal(`
+      <h3>🎲 O sorteado foi:</h3>
+      <div class="grande">${brl(v)}</div>
+      <p class="dica">Guardou esse valor? Marque agora. Se não der, sorteie outro.</p>
+      <div class="linha-btns">
+        <button class="btn sec" id="sortOutro">Sortear outro</button>
+        <button class="btn" id="sortMarcar">Já guardei ✅</button>
+      </div>`);
+    $('sortOutro').onclick = () => { fecharModal(); $('btnSortear').click(); };
+    $('sortMarcar').onclick = () => {
+      estado.marcados[v] = hojeISO(); salvar(); fecharModal(); atualizar();
+      toast(`+ ${brl(v)} guardado! 💰`); vibrar(25); checarFim();
+    };
+    const cel = document.querySelector(`.cel[data-v="${v}"]`);
+    if (cel) { cel.classList.remove('destaque'); void cel.offsetWidth; cel.classList.add('destaque'); setTimeout(() => cel.classList.remove('destaque'), 3100); }
+  });
+
+  // ---------- Resumo ----------
+  function atualizar(remontar = true) {
+    if (remontar) montarGrade();
+    const cfg = estado.cfg;
+    const total = somaGrade();
+    const guardado = somaMarcados() + somaExtras();
+    const alvo = Math.max(total, 0);
+    const falta = Math.max(alvo - guardado, 0);
+    const marc = valores().filter(v => estado.marcados[v]).length;
+    const pct = alvo ? Math.min(100, (guardado / alvo) * 100) : 0;
+
+    $('tituloMeta').firstChild.nodeValue = brl(cfg.meta) + ' ';
+    const prazo = new Date(cfg.prazo + 'T23:59:59');
+    $('tituloAno').textContent = isNaN(prazo) ? '' : 'em ' + prazo.getFullYear();
+    $('rGuardado').textContent = brl(guardado);
+    $('rFalta').textContent = brl(falta);
+    $('rQuad').textContent = `${marc}/${cfg.qtd}`;
+    $('rMeta').textContent = brl(total);
+    $('barra').style.width = pct.toFixed(1) + '%';
+    $('pctTxt').textContent = pct.toFixed(1).replace('.', ',') + '% concluído';
+
+    const ms = prazo - new Date();
+    const dias = Math.ceil(ms / 86400000);
+    if (isNaN(prazo)) { $('prazoTxt').textContent = ''; $('ritmo').innerHTML = ''; }
+    else if (falta <= 0) {
+      $('prazoTxt').textContent = 'Meta batida!';
+      $('ritmo').innerHTML = '🎉 <b>Parabéns! Você completou o desafio.</b>';
+    } else if (dias <= 0) {
+      $('prazoTxt').textContent = 'Prazo encerrado';
+      $('ritmo').innerHTML = `O prazo passou, mas faltam só <b>${brl(falta)}</b>. Ajuste a data em ⚙️ Ajustes e continue!`;
+    } else {
+      const semanas = Math.max(dias / 7, 1), meses = Math.max(dias / 30.44, 1);
+      const livres = cfg.qtd - marc;
+      $('prazoTxt').textContent = `${dias} dias até ${prazo.toLocaleDateString('pt-BR')}`;
+      $('ritmo').innerHTML =
+        `Para chegar lá no prazo, guarde em média <b>${brl(Math.ceil(falta / meses))}/mês</b> ` +
+        `(≈ <b>${brl(Math.ceil(falta / semanas))}/semana</b>).` +
+        (livres > 0 ? ` Isso dá uns <b>${Math.max(1, Math.ceil(livres / meses))} quadradinho(s) por mês</b>.` : '');
+    }
+    montarHistorico();
+  }
+
+  // ---------- Histórico / extras ----------
+  function montarHistorico() {
+    const itens = [
+      ...Object.entries(estado.marcados).map(([v, d]) => ({ valor: Number(v), tipo: 'mais', data: d, desc: 'Quadradinho de ' + brl(Number(v)), quad: true })),
+      ...estado.extras.map((e, i) => ({ ...e, idx: i }))
+    ].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+    const h = $('historico');
+    if (!itens.length) { h.innerHTML = '<div class="vazio">Nada por aqui ainda.<br>Marque seu primeiro quadradinho! 💪</div>'; return; }
+    h.innerHTML = itens.map(it => `
+      <div class="hist-item">
+        <div>
+          <div>${escapar(it.desc || (it.tipo === 'menos' ? 'Retirada' : 'Depósito extra'))}</div>
+          <div class="d">${new Date(it.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="v ${it.tipo}">${it.tipo === 'menos' ? '−' : '+'} ${brl(it.valor)}</span>
+          ${it.quad ? '' : `<button class="btn perigo peq" data-apagar="${it.idx}" aria-label="Apagar">✕</button>`}
+        </div>
+      </div>`).join('');
+  }
+  function escapar(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  $('historico').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-apagar]'); if (!b) return;
+    const i = Number(b.dataset.apagar);
+    abrirModal(`<h3>Apagar este lançamento?</h3>
+      <div class="linha-btns"><button class="btn sec" data-fechar>Cancelar</button><button class="btn perigo" id="confApagar">Apagar</button></div>`);
+    $('confApagar').onclick = () => { estado.extras.splice(i, 1); salvar(); fecharModal(); atualizar(); toast('Apagado'); };
+  });
+
+  $('btnExtra').addEventListener('click', () => {
+    let txt = String($('exValor').value).trim().replace(/[R$\s]/g, '');
+    if (txt.includes(',')) txt = txt.replace(/\./g, '').replace(',', '.');
+    const valor = Math.round(parseFloat(txt) * 100) / 100;
+    if (!(valor > 0)) { toast('Digite um valor maior que zero'); return; }
+    const tipo = $('exTipo').value;
+    estado.extras.push({ valor, tipo, desc: $('exDesc').value.trim(), data: hojeISO() });
+    salvar(); atualizar();
+    $('exValor').value = ''; $('exDesc').value = '';
+    toast(tipo === 'menos' ? `− ${brl(valor)} lançado` : `+ ${brl(valor)} guardado! 💰`);
+    vibrar(25); checarFim();
+  });
+
+  // ---------- Ajustes ----------
+  function preencherCfg() {
+    const c = estado.cfg;
+    $('cfgInicio').value = c.inicio; $('cfgPasso').value = c.passo; $('cfgQtd').value = c.qtd;
+    $('cfgPrazo').value = c.prazo; $('cfgTitulo').value = c.meta; previaCfg();
+  }
+  function lerCfg() {
+    return {
+      inicio: Math.max(1, Math.round(Number($('cfgInicio').value) || 0)),
+      passo: Math.max(0, Math.round(Number($('cfgPasso').value) || 0)),
+      qtd: Math.min(400, Math.max(1, Math.round(Number($('cfgQtd').value) || 0))),
+      prazo: $('cfgPrazo').value || PADRAO.prazo,
+      meta: Math.max(1, Math.round(Number($('cfgTitulo').value) || 0)),
+    };
+  }
+  function previaCfg() {
+    const c = lerCfg();
+    const ultimo = c.inicio + (c.qtd - 1) * c.passo;
+    const soma = c.qtd * (c.inicio + ultimo) / 2;
+    $('cfgPrevia').innerHTML = `Grade: ${c.qtd} quadradinhos de ${brl(c.inicio)} até ${brl(ultimo)} → soma <b>${brl(soma)}</b>.` +
+      (soma < c.meta ? ` <span style="color:var(--vermelho)">Atenção: a soma fica abaixo da meta de ${brl(c.meta)}.</span>` : '');
+  }
+  ['cfgInicio', 'cfgPasso', 'cfgQtd', 'cfgTitulo'].forEach(id => $(id).addEventListener('input', previaCfg));
+  $('btnSalvarCfg').addEventListener('click', () => {
+    const c = lerCfg();
+    if (c.passo === 0 && c.qtd > 1) { toast('Com "aumenta de" 0, todos os valores ficam iguais'); }
+    estado.cfg = c;
+    const vs = new Set(valores());
+    for (const k of Object.keys(estado.marcados)) if (!vs.has(Number(k))) delete estado.marcados[k];
+    salvar(); atualizar(); toast('Desafio atualizado ✅');
+  });
+  $('btnPadrao').addEventListener('click', () => {
+    estado.cfg = { ...PADRAO }; preencherCfg();
+    const vs = new Set(valores());
+    for (const k of Object.keys(estado.marcados)) if (!vs.has(Number(k))) delete estado.marcados[k];
+    salvar(); atualizar(); toast('Voltou para o desafio do vídeo');
+  });
+
+  $('btnExportar').addEventListener('click', async () => {
+    const json = JSON.stringify(estado, null, 2);
+    const nome = `meta50k-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const arq = new File([json], nome, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+      try { await navigator.share({ files: [arq], title: 'Backup Meta 50k' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(arq); a.download = nome; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('Backup baixado');
+  });
+  $('btnImportar').addEventListener('click', () => $('arqImport').click());
+  $('arqImport').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const s = JSON.parse(await f.text());
+      if (!s.cfg || !s.marcados || !Array.isArray(s.extras)) throw new Error();
+      estado = s; salvar(); preencherCfg(); atualizar(); toast('Backup restaurado ✅');
+    } catch (e) { toast('Arquivo de backup inválido'); }
+    ev.target.value = '';
+  });
+
+  $('btnZerar').addEventListener('click', () => {
+    abrirModal(`<h3>Zerar tudo?</h3>
+      <p class="dica">Apaga todos os quadradinhos marcados e lançamentos. Não dá para desfazer (a não ser que você tenha um backup).</p>
+      <div class="linha-btns"><button class="btn sec" data-fechar>Cancelar</button><button class="btn perigo" id="confZerar">Zerar</button></div>`);
+    $('confZerar').onclick = () => {
+      const cfg = estado.cfg; estado = novoEstado(); estado.cfg = cfg;
+      salvar(); fecharModal(); atualizar(); toast('Tudo zerado');
+    };
+  });
+
+  // ---------- Modal ----------
+  function abrirModal(html) { $('modal').innerHTML = html; $('modalFundo').classList.add('on'); }
+  function fecharModal() { $('modalFundo').classList.remove('on'); }
+  $('modalFundo').addEventListener('click', (ev) => {
+    if (ev.target === $('modalFundo') || ev.target.closest('[data-fechar]')) fecharModal();
+  });
+
+  // ---------- Abas ----------
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativo', x === b));
+    document.querySelectorAll('.aba').forEach(a => a.classList.toggle('ativa', a.id === 'aba-' + b.dataset.aba));
+    window.scrollTo({ top: 0 });
+  }));
+
+  // ---------- Confete ao completar ----------
+  let comemorou = false;
+  function checarFim() {
+    const falta = somaGrade() - (somaMarcados() + somaExtras());
+    if (falta <= 0 && !comemorou) { comemorou = true; confete(); vibrar([60, 60, 60, 60, 200]);
+      abrirModal(`<h3>🎉 META BATIDA!</h3><div class="grande" style="color:var(--verde)">${brl(somaMarcados() + somaExtras())}</div>
+        <p class="dica">Você completou o desafio. Que orgulho! 💚</p><div class="linha-btns"><button class="btn" data-fechar>Uhuul!</button></div>`); }
+    if (falta > 0) comemorou = false;
+  }
+  function confete() {
+    const cv = $('confete'), ctx = cv.getContext('2d');
+    cv.width = innerWidth; cv.height = innerHeight;
+    const cores = ['#d7263d', '#1f4e5f', '#2a9d6f', '#f5b700', '#c9b8f0'];
+    const ps = Array.from({ length: 160 }, () => ({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: 4 + Math.random() * 5, c: cores[Math.floor(Math.random() * cores.length)], a: Math.random() * 6 }));
+    let quadros = 0;
+    (function passo() {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += .1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.6); ctx.restore(); });
+      if (++quadros < 240) requestAnimationFrame(passo); else ctx.clearRect(0, 0, cv.width, cv.height);
+    })();
+  }
+
+  // ---------- Instalação (PWA) ----------
+  let promptInstalar = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; $('btnInstalar').hidden = false; });
+  $('btnInstalar').addEventListener('click', async () => {
+    if (!promptInstalar) return;
+    promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; $('btnInstalar').hidden = true;
+  });
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  preencherCfg();
+  atualizar();
+  comemorou = somaGrade() - (somaMarcados() + somaExtras()) <= 0;
+})();
+</script>
+</body>
+</html>
