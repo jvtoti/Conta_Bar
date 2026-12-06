@@ -9,7 +9,7 @@
 <style>
 /* VOICE: brincalhão, de app de motorista que já está no turno
    IDEA: um app de corridas como os de verdade, só que pelas ruas de Leonida
-   PICTURE: mapa esquemático feito com os pontos do estado, com a rota da corrida
+   PICTURE: o mapa real de Leonida, com marcadores A e B e a rota da corrida
    COLOUR and TYPE: pôr do sol de Vice: coral, água-turquesa e areia; Archivo Black + Inter
    LAYOUT: coluna única de celular: mapa em cima, cartão de ação embaixo */
 :root{color-scheme:light dark;
@@ -25,12 +25,20 @@ h1{font:400 26px/1.05 "Archivo Black",Inter,sans-serif;margin:0;letter-spacing:-
 h1 span{color:var(--coral)}
 .earn{text-align:right;font-size:13px;color:var(--mute)}
 .earn b{display:block;font:400 22px/1.1 "Archivo Black",sans-serif;color:var(--ink);white-space:nowrap}
-.map{position:relative;border-radius:22px;overflow:hidden;background:var(--water);aspect-ratio:1345/1500;box-shadow:0 10px 30px -18px #0006}
-.map svg{position:absolute;inset:0;width:100%;height:100%}
-.here{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:8px 12px;font-size:14px;box-shadow:0 4px 14px -8px #0005}
+.here{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 2px 8px}
 .here .dot{width:12px;height:12px;border-radius:50%;background:var(--sea);flex:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--sea) 25%,transparent)}
 .here div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card{background:var(--card);border-radius:22px;padding:18px;margin-top:-28px;position:relative;box-shadow:0 -6px 24px -14px #0005}
+.mapw{position:relative;border-radius:22px;overflow:hidden;background:#3cc3d8;box-shadow:0 10px 30px -18px #0006}
+.map{height:clamp(300px,58vh,560px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;cursor:grab}
+.map.full{height:82vh}
+.world{position:relative;width:1345px;height:1780px}
+.world img,.world svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}
+.zoom button,.focus button{min-width:44px;min-height:44px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-weight:700;font-size:18px;box-shadow:0 4px 14px -6px #0006;cursor:pointer}
+.focus{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.focus button{font-size:14px;padding:0 12px;box-shadow:none;border:2px solid var(--line)}
+.focus button[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-top:14px;position:relative;box-shadow:0 -6px 24px -14px #0005}
 .tag{font-size:13px;font-weight:700;color:var(--coral)}
 .big{font:400 30px/1.05 "Archivo Black",sans-serif;margin:4px 0 6px;text-wrap:balance}
 .sub{color:var(--mute);font-size:14px}
@@ -85,10 +93,12 @@ select{min-height:46px;border-radius:12px;border:2px solid var(--line);backgroun
     <h1>Leonida<span>Ride</span></h1>
     <div class="earn">Ganhos do turno<b id="earn">$0,00</b></div>
   </header>
-  <div class="map">
-    <svg id="map" viewBox="0 120 1345 1500" preserveAspectRatio="xMidYMid meet" aria-label="Mapa esquemático de Leonida com a rota"></svg>
-    <div class="here"><span class="dot"></span><div>Você está em <b id="hereName">…</b></div></div>
+  <div class="here"><span class="dot"></span><div>Você está em <b id="hereName">…</b></div></div>
+  <div class="mapw">
+    <div class="map" id="mapBox"><div class="world" id="world"><img src="map.jpg" alt="Mapa do estado de Leonida" draggable="false"><svg id="map" viewBox="0 0 1345 1780"></svg></div></div>
+    <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfull" aria-label="Aumentar a área do mapa">⤢</button></div>
   </div>
+  <div class="focus" id="focus"></div>
   <section class="card" id="card" aria-live="polite"></section>
 
   <details id="setDet">
@@ -104,7 +114,7 @@ select{min-height:46px;border-radius:12px;border:2px solid var(--line);backgroun
   <h2>Corridas de hoje</h2>
   <ul class="hist" id="hist"></ul>
   <button class="lnk" id="reset" type="button">Encerrar turno e zerar</button>
-  <p class="foot">Locais e distâncias são estimados a partir do mapa de Leonida. Os valores são de mentirinha, só para jogar.</p>
+  <p class="foot">Os pontos A e B ficam em cima do nome do local no mapa. As distâncias são estimadas. Os valores são de mentirinha, só para jogar.</p>
 </div>
 
 <script>
@@ -151,22 +161,51 @@ function newOffer(){
     name:rnd(FIRST),rating:(4.3+Math.random()*.7).toFixed(2),note:rnd(NOTES),start:null}
 }
 
+let Z=null,F=null,LS=null;
+const pin=(x,y,col,lab)=>`<g><circle cx="${x}" cy="${y}" r="34" fill="none" stroke="${col}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
+<path d="M${x} ${y-36} c-10 -16 -24 -24 -24 -42 a24 24 0 1 1 48 0 c0 18 -14 26 -24 42z" fill="${col}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${y-71}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Inter,sans-serif">${lab}</text></g>`;
 function drawMap(){
-  const r=S.ride,here=P[S.loc];
-  let h='<g fill="var(--land)">'+P.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="70"/>`).join('')+'</g>';
-  h+='<g fill="var(--mute)" opacity=".35">'+P.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="6"/>`).join('')+'</g>';
+  const r=S.ride,here=P[S.loc];let h="";
   if(r){
-    const a=P[r.p],b=P[r.d],first=S.stage==="offer"||S.stage==="pickup";
-    if(first)h+=`<line x1="${here.x}" y1="${here.y}" x2="${a.x}" y2="${a.y}" stroke="var(--sea)" stroke-width="10" stroke-dasharray="4 22" stroke-linecap="round"/>`;
-    h+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--coral)" stroke-width="12" stroke-linecap="round" opacity="${first?.55:1}"/>`;
-    h+=`<circle cx="${a.x}" cy="${a.y}" r="20" fill="var(--sea)" stroke="#fff" stroke-width="6"/>`;
-    h+=`<rect x="${b.x-20}" y="${b.y-20}" width="40" height="40" rx="8" fill="var(--coral)" stroke="#fff" stroke-width="6"/>`;
+    const a=P[r.p],b=P[r.d],first=S.stage==="offer"||S.stage==="pickup"||S.stage==="wait";
+    if(first&&S.stage!=="wait")h+=`<line x1="${here.x}" y1="${here.y}" x2="${a.x}" y2="${a.y}" stroke="#0b6f78" stroke-width="7" stroke-dasharray="2 16" stroke-linecap="round"/>`;
+    h+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ff4f6d" stroke-width="7" stroke-dasharray="${first?"14 12":"0"}" stroke-linecap="round" opacity=".9"/>`;
+    h+=pin(b.x,b.y,"#ff4f6d","B")+pin(a.x,a.y,"#0f9aa3","A");
   }
   const me=S.stage==="trip"?P[r.p]:here;
-  h+=`<circle class="pulse" cx="${me.x}" cy="${me.y}" r="10" fill="var(--sea)"/><circle cx="${me.x}" cy="${me.y}" r="16" fill="#fff"/><circle cx="${me.x}" cy="${me.y}" r="10" fill="var(--ink)"/>`;
+  if(!r||S.stage==="offer"||S.stage==="pickup")h+=`<circle class="pulse" cx="${me.x}" cy="${me.y}" r="10" fill="#1b1320"/><circle cx="${me.x}" cy="${me.y}" r="14" fill="#fff"/><circle cx="${me.x}" cy="${me.y}" r="9" fill="#1b1320"/>`;
   $("map").innerHTML=h;
   $("hereName").textContent=here.n+" · "+here.r;
+  const opts=[["eu","Eu"]];if(r)opts.push(["a","Embarque (A)"],["b","Destino (B)"],["rota","Rota"]);opts.push(["tudo","Mapa inteiro"]);
+  const def=!r?"eu":S.stage==="offer"?"rota":S.stage==="trip"||S.stage==="done"?"b":"a";
+  if(LS!==S.stage||!opts.some(o=>o[0]===F)){F=def;LS=S.stage}
+  $("focus").innerHTML=opts.map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===F}">${n}</button>`).join("");
+  $("focus").querySelectorAll("button").forEach(b=>b.onclick=()=>{F=b.dataset.f;Z=null;drawMap()});
+  focusMap();
 }
+function setZoom(z,cx,cy){
+  const box=$("mapBox"),W=box.clientWidth,H=box.clientHeight,min=Math.min(W/1345,H/1780);
+  Z=Math.max(min,Math.min(3,z));
+  const w=$("world");w.style.width=1345*Z+"px";w.style.height=1780*Z+"px";
+  box.scrollLeft=cx*Z-W/2;box.scrollTop=cy*Z-H/2;
+}
+function focusMap(){
+  const box=$("mapBox"),W=box.clientWidth,H=box.clientHeight,r=S.ride,here=P[S.loc];
+  let pts=[here];
+  if(F==="a"&&r)pts=[P[r.p]];else if(F==="b"&&r)pts=[P[r.d]];else if(F==="rota"&&r)pts=[here,P[r.p],P[r.d]];
+  if(F==="tudo"){setZoom(0,672,890);return}
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs)-110,x1=Math.max(...xs)+110,y0=Math.min(...ys)-170,y1=Math.max(...ys)+90;
+  const z=pts.length>1?Math.min(W/(x1-x0),H/(y1-y0)):1.15;
+  setZoom(Z&&F==="keep"?Z:z,(x0+x1)/2,(y0+y1)/2);
+}
+function zoomBy(k){const box=$("mapBox"),W=box.clientWidth,H=box.clientHeight;const cx=(box.scrollLeft+W/2)/Z,cy=(box.scrollTop+H/2)/Z;setZoom(Z*k,cx,cy)}
+$("zin").onclick=()=>zoomBy(1.4);$("zout").onclick=()=>zoomBy(1/1.4);
+$("zfull").onclick=()=>{$("mapBox").classList.toggle("full");focusMap()};
+{const box=$("mapBox");let d=null;
+ box.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;d={x:e.clientX,y:e.clientY,l:box.scrollLeft,t:box.scrollTop}});
+ addEventListener("pointermove",e=>{if(!d)return;box.scrollLeft=d.l-(e.clientX-d.x);box.scrollTop=d.t-(e.clientY-d.y)});
+ addEventListener("pointerup",()=>d=null);}
+new ResizeObserver(()=>{if(Z!==null)focusMap()}).observe($("mapBox"));
 
 function stopsHTML(r){
   const a=P[r.p],b=P[r.d];
@@ -196,7 +235,7 @@ function render(){
     $("rej").onclick=()=>{S.ride=newOffer();save();render()};
   }else if(S.stage==="pickup"){
     c.innerHTML=`<div class="tag">Indo buscar o passageiro</div><div class="big">Vá até ${esc(P[r.p].n)}</div>
-    <div class="sub">${esc(P[r.p].r)} · ${r.to.toFixed(1)} km de ${esc(P[S.loc].n)}</div>${paxHTML(r)}${stopsHTML(r)}
+    <div class="sub">${esc(P[r.p].r)} · ${r.to.toFixed(1)} km de ${esc(P[S.loc].n)}. Ache o ponto A no mapa do jogo e marque lá.</div>${paxHTML(r)}${stopsHTML(r)}
     <button class="btn" id="arr">Cheguei no local</button><button class="btn alt" id="can">Cancelar corrida</button>`;
     $("arr").onclick=()=>{S.stage="wait";save();render()};
     $("can").onclick=()=>{S.ride=null;S.stage="idle";save();render()};
@@ -208,7 +247,7 @@ function render(){
     $("ns").onclick=()=>{S.loc=r.p;S.earn+=4;S.hist.unshift({p:r.p,d:null,name:r.name,v:4,t:Date.now()});S.ride=null;S.stage="idle";save();render()};
   }else if(S.stage==="trip"){
     c.innerHTML=`<div class="tag">Em viagem com ${esc(r.name)}</div><div class="big">Leve até ${esc(P[r.d].n)}</div>
-    <div class="sub">${esc(P[r.d].r)} · ${r.km.toFixed(1)} km</div>
+    <div class="sub">${esc(P[r.d].r)} · ${r.km.toFixed(1)} km. Marque o ponto B no mapa do jogo.</div>
     <div class="stats"><div class="stat"><b id="clk">0:00</b><span>tempo</span></div><div class="stat"><b>${r.km.toFixed(1)} km</b><span>distância</span></div><div class="stat"><b>${money(r.fare)}</b><span>valor</span></div></div>
     ${stopsHTML(r)}<button class="btn" id="fin">Cheguei: finalizar corrida</button>`;
     const tick=()=>{const s=Math.floor((Date.now()-r.start)/1000);const el=$("clk");if(el)el.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
