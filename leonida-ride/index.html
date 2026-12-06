@@ -95,7 +95,7 @@ select{min-height:46px;border-radius:12px;border:2px solid var(--line);backgroun
   </header>
   <div class="here"><span class="dot"></span><div>Você está em <b id="hereName">…</b></div></div>
   <div class="mapw">
-    <div class="map" id="mapBox"><div class="world" id="world"><img src="map.jpg" alt="Mapa do estado de Leonida" draggable="false"><svg id="map" viewBox="0 0 1345 1780"></svg></div></div>
+    <div class="map" id="mapBox"><div class="world" id="world"><img id="mapImg" src="map.jpg" alt="Mapa do estado de Leonida" draggable="false"><svg id="map" viewBox="0 0 1345 1780"></svg></div></div>
     <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfull" aria-label="Aumentar a área do mapa">⤢</button></div>
   </div>
   <div class="focus" id="focus"></div>
@@ -106,9 +106,13 @@ select{min-height:46px;border-radius:12px;border:2px solid var(--line);backgroun
     <label for="locSel">Minha localização atual</label>
     <select id="locSel"></select>
     <label for="rad">Distância máxima até o passageiro: <b id="radV"></b></label>
-    <input type="range" id="rad" min="1" max="15" step="1">
+    <input type="range" id="rad" min="0.5" max="4" step="0.5">
     <label>Regiões onde quero rodar</label>
     <div class="chips" id="regs"></div>
+    <label for="mapFile">Imagem do mapa (troque por uma versão maior do mesmo mapa)</label>
+    <input type="file" id="mapFile" accept="image/*">
+    <p class="sub" id="mapInfo"></p>
+    <button class="lnk" id="mapReset" type="button" hidden>Voltar ao mapa original</button>
   </details>
 
   <h2>Corridas de hoje</h2>
@@ -139,9 +143,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
-const DEF={loc:0,regs:REGS.slice(),rad:6,tier:"X",earn:0,hist:[],ride:null,stage:"idle"};
+const DEF={loc:0,regs:REGS.slice(),rad:2,tier:"X",earn:0,hist:[],ride:null,stage:"idle"};
 let S;
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem("leonidaRide")||"{}"))}catch(e){S={...DEF}}
+if(!(S.rad>=.5&&S.rad<=4))S.rad=2;
 const save=()=>{try{localStorage.setItem("leonidaRide",JSON.stringify(S))}catch(e){}};
 let offerT=null;
 
@@ -149,9 +154,10 @@ function pool(){return P.filter(p=>S.regs.includes(p.r))}
 function newOffer(){
   const here=P[S.loc],pl=pool().filter(p=>p.i!==here.i);
   if(pl.length<2){return null}
-  let near=pl.filter(p=>dist(here,p)<=S.rad);
-  if(!near.length)near=pl.slice().sort((a,b)=>dist(here,a)-dist(here,b)).slice(0,3);
-  const pick=rnd(near);
+  const byD=pl.slice().sort((a,b)=>dist(here,a)-dist(here,b));
+  let near=byD.filter(p=>dist(here,p)<=S.rad);
+  if(near.length<2)near=byD.slice(0,2);
+  const pick=near[Math.floor(Math.random()**1.6*near.length)];
   const far=pl.filter(p=>p.i!==pick.i&&dist(pick,p)>=1.5);
   const drop=rnd(far.length?far:pl.filter(p=>p.i!==pick.i));
   const t=TIERS.find(t=>t.k===S.tier),km=dist(pick,drop);
@@ -161,7 +167,7 @@ function newOffer(){
     name:rnd(FIRST),rating:(4.3+Math.random()*.7).toFixed(2),note:rnd(NOTES),start:null}
 }
 
-let Z=null,F=null,LS=null;
+let Z=null,F=null,LS=null,MAXZ=3;
 const pin=(x,y,col,lab)=>`<g><circle cx="${x}" cy="${y}" r="34" fill="none" stroke="${col}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
 <path d="M${x} ${y-36} c-10 -16 -24 -24 -24 -42 a24 24 0 1 1 48 0 c0 18 -14 26 -24 42z" fill="${col}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${y-71}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Inter,sans-serif">${lab}</text></g>`;
 function drawMap(){
@@ -185,7 +191,7 @@ function drawMap(){
 }
 function setZoom(z,cx,cy){
   const box=$("mapBox"),W=box.clientWidth,H=box.clientHeight,min=Math.min(W/1345,H/1780);
-  Z=Math.max(min,Math.min(3,z));
+  Z=Math.max(min,Math.min(MAXZ,z));
   const w=$("world");w.style.width=1345*Z+"px";w.style.height=1780*Z+"px";
   box.scrollLeft=cx*Z-W/2;box.scrollTop=cy*Z-H/2;
 }
@@ -272,7 +278,7 @@ function renderSide(){
   $("earn").textContent=money(S.earn);
   $("locSel").innerHTML=REGS.map(g=>`<optgroup label="${esc(g)}">${P.filter(p=>p.r===g).map(p=>`<option value="${p.i}"${p.i===S.loc?" selected":""}>${esc(p.n)}</option>`).join("")}</optgroup>`).join("");
   $("locSel").disabled=S.stage!=="idle";
-  $("rad").value=S.rad;$("radV").textContent=S.rad+" km";
+  $("rad").value=S.rad;$("radV").textContent=String(S.rad).replace(".",",")+" km";
   $("regs").innerHTML=REGS.map(g=>`<label class="chip"><input type="checkbox" value="${esc(g)}"${S.regs.includes(g)?" checked":""}>${esc(g)}</label>`).join("");
   $("regs").querySelectorAll("input").forEach(i=>i.onchange=()=>{S.regs=[...$("regs").querySelectorAll("input:checked")].map(x=>x.value);save()});
   const h=S.hist;
@@ -282,7 +288,21 @@ function renderSide(){
 }
 
 $("locSel").onchange=e=>{S.loc=+e.target.value;save();render()};
-$("rad").oninput=e=>{S.rad=+e.target.value;$("radV").textContent=S.rad+" km";save()};
+let mapURL=null;
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open("leonidaRide",1);q.onupgradeneeded=()=>q.result.createObjectStore("f");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const dbDo=(mode,fn)=>db().then(d=>new Promise((ok,no)=>{const tx=d.transaction("f",mode),st=tx.objectStore("f");const r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>no(tx.error)}));
+function useMap(blob){
+  const img=$("mapImg");if(mapURL)URL.revokeObjectURL(mapURL);mapURL=blob?URL.createObjectURL(blob):null;
+  img.onload=()=>{const w=img.naturalWidth,h=img.naturalHeight,ok=Math.abs(w/h-1345/1780)<.03;
+    MAXZ=Math.max(3,2*w/1345);
+    $("mapInfo").textContent=blob?`Usando sua imagem: ${w}×${h} px.${ok?"":" Atenção: o formato é diferente do mapa original, os pontos podem ficar fora do lugar."}`:`Mapa original: ${w}×${h} px.`;
+    $("mapReset").hidden=!blob;Z=null;focusMap()};
+  img.src=mapURL||"map.jpg";
+}
+$("mapFile").onchange=e=>{const f=e.target.files[0];if(!f)return;useMap(f);dbDo("readwrite",s=>s.put(f,"map")).catch(()=>{$("mapInfo").textContent+=" Não deu para salvar a imagem neste navegador; vai precisar escolher de novo da próxima vez."})};
+$("mapReset").onclick=()=>{useMap(null);$("mapFile").value="";dbDo("readwrite",s=>s.delete("map")).catch(()=>{})};
+try{dbDo("readonly",s=>s.get("map")).then(b=>useMap(b||null)).catch(()=>useMap(null))}catch(e){useMap(null)}
+$("rad").oninput=e=>{S.rad=+e.target.value;$("radV").textContent=String(S.rad).replace(".",",")+" km";save()};
 let armed=false;
 $("reset").onclick=()=>{if(!armed){armed=true;$("reset").textContent="Toque de novo para confirmar";setTimeout(()=>{armed=false;$("reset").textContent="Encerrar turno e zerar"},3000);return}
   armed=false;S.earn=0;S.hist=[];S.ride=null;S.stage="idle";save();$("reset").textContent="Encerrar turno e zerar";render()};
